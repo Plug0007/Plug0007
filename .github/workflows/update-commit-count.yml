@@ -1,0 +1,74 @@
+name: Update GitHub Commit Count
+
+on:
+  schedule:
+    - cron: "17 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-commit-count:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout profile repository
+        uses: actions/checkout@v4
+
+      - name: Calculate commit contributions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USER: plug0007
+        run: |
+          TOTAL=$(gh api graphql \
+            -f query='query($login: String!, $from: DateTime!, $to: DateTime!) {
+              user(login: $login) {
+                contributionsCollection(from: $from, to: $to) {
+                  totalCommitContributions
+                }
+              }
+            }' \
+            -F login="$GH_USER" \
+            -F from="2008-01-01T00:00:00Z" \
+            -F to="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --jq '.data.user.contributionsCollection.totalCommitContributions')
+
+          if [ -z "$TOTAL" ] || [ "$TOTAL" = "null" ]; then
+            echo "GitHub did not return a commit contribution total."
+            exit 1
+          fi
+
+          python3 - "$TOTAL" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          total = sys.argv[1]
+          readme = pathlib.Path("README.md")
+          content = readme.read_text(encoding="utf-8")
+
+          badge = (
+              "https://img.shields.io/badge/Total%20GitHub%20Commits-"
+              f"{total}-blue?style=for-the-badge&logo=github"
+          )
+          updated, count = re.subn(
+              r"https://img\.shields\.io/badge/Total%20GitHub%20Commits-[^\s)]+",
+              badge,
+              content,
+              count=1,
+          )
+
+          if count != 1:
+              raise SystemExit("Could not find the total-commits badge in README.md")
+
+          readme.write_text(updated, encoding="utf-8")
+          print(f"Updated total GitHub commit contributions: {total}")
+          PY
+
+      - name: Commit updated README
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git diff --cached --quiet || git commit -m "chore: update total GitHub commit count"
+          git push
