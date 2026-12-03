@@ -157,6 +157,14 @@ Cybersecurity • Penetration Testing • Network Security • Vulnerability Ass
 </div>
 
 
+## 📈 Total GitHub Commits
+
+<!-- TOTAL-COMMITS:START -->
+![Total GitHub Commit Contributions](https://img.shields.io/badge/Total%20GitHub%20Commits-updating-blue?style=for-the-badge&logo=github)
+<!-- TOTAL-COMMITS:END -->
+
+This counter is refreshed automatically by GitHub Actions and tracks GitHub commit contributions.
+
 ## ✍️ Random Dev Quote
 
 <div align="center">
